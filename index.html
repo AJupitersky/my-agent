@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Розумний агент</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #101010; color: #eee; padding: 20px; }
+    h2 { color: #00bfff; }
+    input, button { padding: 10px; font-size: 1rem; border-radius: 8px; margin: 5px; }
+    input { width: 60%; }
+    #log { margin-top: 15px; white-space: pre-wrap; background: #1a1a1a; padding: 10px; border-radius: 8px; min-height: 200px; }
+  </style>
+</head>
+<body>
+  <h2>🧠 Український агент</h2>
+  <input id="query" placeholder="Поставте запитання..." />
+  <button onclick="ask()">Запитати</button>
+  <button onclick="clearMemory()">🧹 Очистити пам’ять</button>
+  <div id="log"></div>
+
+  <script>
+    const LOG_KEY = "agent_log_ua";
+    const MEMORY_KEY = "agent_memory_ua";
+    const logDiv = document.getElementById('log');
+
+    // 🔹 Відновлення попередньої історії
+    function restore() {
+      const savedLog = localStorage.getItem(LOG_KEY);
+      if (savedLog) logDiv.innerText = savedLog;
+    }
+
+    // 🔹 Збереження історії
+    function save() {
+      localStorage.setItem(LOG_KEY, logDiv.innerText);
+    }
+
+    // 🔹 Збереження у пам’яті (самонавчання)
+    function saveMemory(q, a) {
+      let mem = JSON.parse(localStorage.getItem(MEMORY_KEY) || "{}");
+      mem[q.toLowerCase()] = a;
+      localStorage.setItem(MEMORY_KEY, JSON.stringify(mem));
+    }
+
+    // 🔹 Основна функція запиту
+    async function ask() {
+      const q = document.getElementById('query').value.trim();
+      if (!q) return;
+
+      logDiv.innerText += `\n👤 ${q}\n`;
+      save();
+
+      // Перевірка локальної пам’яті
+      const mem = JSON.parse(localStorage.getItem(MEMORY_KEY) || "{}");
+      if (mem[q.toLowerCase()]) {
+        logDiv.innerText += `🤖 (з пам’яті): ${mem[q.toLowerCase()]}\n`;
+        save();
+        return;
+      }
+
+      // Онлайн-запит через DuckDuckGo
+      try {
+        const resp = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(q + " українською мовою")}&format=json`);
+        const data = await resp.json();
+        let ans = data.AbstractText || "Не знайшов точної відповіді, але можна уточнити запит.";
+        ans = ans.replace(/\.$/, '') + '.';
+        logDiv.innerText += `🤖 ${ans}\n`;
+        saveMemory(q, ans);
+      } catch (e) {
+        logDiv.innerText += `⚠️ Немає з’єднання з інтернетом.\n`;
+      }
+      save();
+    }
+
+    // 🔹 Очищення пам’яті
+    function clearMemory() {
+      localStorage.removeItem(LOG_KEY);
+      localStorage.removeItem(MEMORY_KEY);
+      logDiv.innerText = "";
+    }
+
+    restore();
+  </script>
+</body>
+</html>
